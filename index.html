@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Food Delivery App</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- React and ReactDOM -->
+  <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+  <!-- React Router -->
+  <script src="https://unpkg.com/@remix-run/router@1.15.3/dist/router.umd.min.js"></script>
+  <script src="https://unpkg.com/react-router@6.22.3/dist/umd/react-router.development.js"></script>
+  <script src="https://unpkg.com/react-router-dom@6.22.3/dist/umd/react-router-dom.development.js"></script>
+  <!-- Babel Standalone -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel" data-presets="react">
+    async function loadComponent(url) {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`Failed to load ${url}`);
+      let code = await res.text();
+      
+      // Strip import statements
+      code = code.replace(/^import\s+.*$/gm, '');
+      
+      // Change default export to attach to window
+      code = code.replace(/export\s+default\s+(\w+);?/g, 'window.$1 = $1;');
+      
+      // Compile JSX
+      const compiled = Babel.transform(code, { presets: ['react'] }).code;
+      
+      // Evaluate component
+      new Function(compiled)();
+    }
+
+    window.addEventListener('error', function(e) {
+      if (document.getElementById('root')) {
+        document.getElementById('root').innerHTML = `<div style="color:red; padding: 20px;"><h2>Runtime Error</h2><p>${e.message}</p></div>`;
+      }
+    });
+
+    async function init() {
+      // Provide hooks globally for the compiled components
+      window.useState = React.useState;
+      window.useEffect = React.useEffect;
+      window.useContext = React.useContext;
+      window.createContext = React.createContext;
+      window.useNavigate = window.ReactRouterDOM.useNavigate;
+      window.useParams = window.ReactRouterDOM.useParams;
+
+      // Fetch, compile, and evaluate components
+      await loadComponent('./src/pages/LandingPage.jsx');
+      await loadComponent('./src/pages/Register.jsx');
+      await loadComponent('./src/pages/Login.jsx');
+      await loadComponent('./src/context/CartContext.jsx');
+      await loadComponent('./src/components/CartDrawer.jsx');
+      await loadComponent('./src/components/RestaurantCard.jsx');
+      await loadComponent('./src/pages/Menu.jsx');
+      await loadComponent('./src/pages/CustomerDashboard.jsx');
+      await loadComponent('./src/pages/RestaurantDashboard.jsx');
+      await loadComponent('./src/pages/Checkout.jsx');
+      await loadComponent('./src/pages/OrderStatus.jsx');
+
+      // Initialize App Router
+      const { HashRouter, Routes, Route } = window.ReactRouterDOM;
+      
+      const App = () => (
+        <window.CartProvider>
+          <HashRouter>
+            <window.CartDrawer />
+            <Routes>
+              <Route path="/" element={<window.LandingPage />} />
+              <Route path="/register" element={<window.Register />} />
+              <Route path="/login" element={<window.Login />} />
+              <Route path="/customer-dashboard" element={<window.CustomerDashboard />} />
+              <Route path="/restaurant-dashboard" element={<window.RestaurantDashboard />} />
+              <Route path="/menu/:id" element={<window.Menu />} />
+              <Route path="/checkout" element={<window.Checkout />} />
+              <Route path="/order/:id" element={<window.OrderStatus />} />
+            </Routes>
+          </HashRouter>
+        </window.CartProvider>
+      );
+
+      const root = ReactDOM.createRoot(document.getElementById('root'));
+      root.render(<App />);
+    }
+
+    init().catch(err => {
+      console.error(err);
+      document.getElementById('root').innerHTML = `<div style="color:red; padding: 20px;">Error loading app: ${err.message}</div>`;
+    });
+  </script>
+</body>
+</html>
